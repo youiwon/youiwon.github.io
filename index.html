@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>인테리어 자동 견적 · 자재 비교</title>
+<meta name="description" content="평형·면적, 디자인 스타일, 자재와 시공방식에 따른 인테리어 견적을 자동 계산하고 장단점·유지보수까지 비교하는 무료 견적 도구입니다.">
+<meta name="theme-color" content="#1f3b33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f3b33'/%3E%3Cpath d='M16 7l8 6.5V25h-5.5v-5.5h-5V25H8V13.5z' fill='%23c9a227'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⌂</div>
+      <div>
+        <div class="brand-t">인테리어 자동 견적</div>
+        <div class="brand-s">평형 · 디자인 · 자재 · 시공방식별 장단점 비교</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost hide-sm" id="btnJson" title="입력값을 JSON 파일로 저장">JSON 저장</button>
+      <button class="btn ghost hide-sm" id="btnCsv" title="공정별 견적을 CSV(엑셀)로 저장">CSV</button>
+      <button class="btn primary" id="btnPrint">견적서 인쇄</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="메뉴">
+  <div class="tabs-in">
+    <button class="tab on" data-tab="estimate">견적 계산</button>
+    <button class="tab" data-tab="materials">자재 · 시공 비교</button>
+    <button class="tab" data-tab="designs">디자인 비교</button>
+    <button class="tab" data-tab="maint">유지보수 가이드</button>
+    <button class="tab" data-tab="quote">견적서</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ==================== 1. 견적 계산 ==================== -->
+  <section class="pane on" id="pane-estimate">
+    <div class="grid">
+      <div class="col">
+
+        <div class="card">
+          <div class="card-h"><span class="step">1</span><h3>면적과 공간</h3>
+            <span class="hint" id="areaHint">전용면적 기준</span></div>
+          <div class="card-b">
+            <div class="row area-row">
+              <div class="seg" id="unitSeg">
+                <button data-unit="m2" class="on">㎡</button>
+                <button data-unit="pyeong">평</button>
+              </div>
+              <input type="number" id="areaNum" step="0.1" min="1" max="400" inputmode="decimal" aria-label="면적">
+              <span class="note nowrap" id="areaUnitLabel">㎡</span>
+            </div>
+            <div class="chips" id="presets"></div>
+            <input type="range" id="areaRange" min="1" max="400" step="0.1" aria-label="면적 슬라이더">
+            <div class="row" style="justify-content:space-between;margin-top:4px">
+              <span class="note" id="areaRangeMin">최소</span>
+              <span class="note" id="areaRangeMax">최대</span>
+            </div>
+            <div class="space-grid" id="spaceGrid" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span class="step">2</span><h3>디자인 스타일</h3>
+            <span class="hint">같은 면적도 컨셉에 따라 단가·관리 난이도가 달라집니다</span></div>
+          <div class="card-b">
+            <div class="designs" id="designGrid"></div>
+            <p class="note" id="designNote" style="margin-top:10px"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span class="step">3</span><h3>등급</h3>
+            <span class="hint">자재·마감 수준</span></div>
+          <div class="card-b">
+            <div class="seg wide" id="gradeSeg"></div>
+            <p class="note" id="gradeNote" style="margin-top:8px"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span class="step">4</span><h3>공정과 자재</h3>
+            <span class="hint">끄면 견적에서 제외됩니다 · 자재를 바꾸면 단가·장단점이 함께 바뀝니다</span></div>
+          <div class="card-b tight">
+            <table class="ptable">
+              <thead><tr>
+                <th style="width:34px"></th><th>공정</th><th class="tnum">수량</th>
+                <th class="tnum">단가</th><th class="tnum">금액</th>
+              </tr></thead>
+              <tbody id="processBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span class="step">5</span><h3>추가 공사</h3>
+            <span class="hint">필요한 항목만 수량을 올리세요</span></div>
+          <div class="card-b">
+            <div class="addons" id="addonGrid"></div>
+          </div>
+        </div>
+
+        <div class="banner" id="localNote" style="display:none">
+          <div>💾 <b>저장은 파일로</b> — 이 페이지는 서버 없이 동작합니다. 입력값은 브라우저에 자동 저장되고,
+            견적서는 [견적서 인쇄]로 PDF 저장, 데이터는 [JSON 저장]으로 보관하세요.</div>
+        </div>
+
+        <div class="card no-print" id="savePanel" style="display:none">
+          <div class="card-h"><span class="step">✓</span><h3>견적 저장 · 불러오기</h3>
+            <span class="hint">이 PC의 앱에 저장됩니다</span></div>
+          <div class="card-b">
+            <div class="row">
+              <input type="text" id="saveName" placeholder="견적 이름 (예: 가락동 25평 모던)" style="flex:1">
+              <button class="btn primary" id="btnSaveQuote">저장</button>
+            </div>
+            <div class="saved-list" id="savedList" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 요약 -->
+      <aside class="col sticky" id="summaryCol">
+        <div class="sum">
+          <div class="cap">총 견적 금액 (VAT 포함)</div>
+          <div class="total num" id="sumTotal">0원</div>
+          <div class="sub" id="sumAreaLine">—</div>
+          <div class="mini">
+            <div><b id="sumPyeong" class="num">—</b><span>평당</span></div>
+            <div><b id="sumM2" class="num">—</b><span>㎡당</span></div>
+            <div><b id="sumExVat" class="num">—</b><span>공급가액</span></div>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <div class="bh">견적 내역 <span id="breakdownNote"></span></div>
+          <div id="breakdown"></div>
+        </div>
+
+        <div class="breakdown">
+          <div class="bh">공정별 비중 <span>자재·시공 직접비</span></div>
+          <div class="chart" id="chart"></div>
+        </div>
+
+        <div class="maint">
+          <div class="row" style="justify-content:space-between">
+            <b style="font-size:13px">예상 유지보수</b>
+            <span class="mtag" id="maintLabel">—</span>
+          </div>
+          <div class="mgauge">
+            <b class="num" id="maintScore">—</b>
+            <div class="bar"><div class="mark" id="maintMark" style="left:0%"></div></div>
+            <span class="note">/ 5</span>
+          </div>
+          <div class="mrow"><span>연간 관리·보수비</span><b id="maintAnnual" class="num">—</b></div>
+          <div class="mrow"><span>5년 누적 (물가 3%)</span><b id="maint5y" class="num">—</b></div>
+          <div class="mrow"><span>선택 자재</span><b id="maintMats" style="font-weight:600;font-size:11.5px;text-align:right">—</b></div>
+          <p class="note" style="margin-top:8px">관리 난이도는 디자인 40% · 등급 25% · 바닥재 20% · 벽마감 15% 가중치로 계산됩니다.</p>
+        </div>
+
+        <button class="btn line" id="btnGoQuote" style="padding:11px">견적서 보기 · 인쇄</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== 2. 자재 · 시공 비교 ==================== -->
+  <section class="pane" id="pane-materials">
+    <div class="banner" style="margin-bottom:14px">
+      <div>🔎 <b>자재를 고르면 견적에 바로 반영됩니다.</b> 카드의 <b>[이 자재로 견적]</b>을 누르면 1번 탭의 단가·유지보수가 함께 바뀝니다.
+        단가는 자재비+시공비, 부가세 별도, 참고값입니다.</div>
+    </div>
+    <div class="filters" id="matFilters"></div>
+    <div class="mgrid" id="matGrid"></div>
+  </section>
+
+  <!-- ==================== 3. 디자인 비교 ==================== -->
+  <section class="pane" id="pane-designs">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h"><h3>디자인 컨셉 5종 비교</h3>
+        <span class="hint">표준 등급 · 아파트 · VAT 포함 기준</span></div>
+      <div class="card-b tight">
+        <div style="overflow:auto">
+          <table class="dtable" id="designTable"></table>
+        </div>
+      </div>
+    </div>
+    <div class="mgrid" id="designCards"></div>
+  </section>
+
+  <!-- ==================== 4. 유지보수 ==================== -->
+  <section class="pane" id="pane-maint">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h"><h3>마감재별 관리 주기 · 하자 포인트</h3>
+        <span class="hint">5년 예상비는 84㎡(약 25평) 기준</span></div>
+      <div class="card-b tight">
+        <div style="overflow:auto"><table class="mtable" id="maintTable"></table></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h"><h3>AS 체크리스트</h3><span class="hint">준공 후 시기별 점검</span></div>
+      <div class="card-b" id="asList"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>디자인별 연간 관리비 참고</h3><span class="hint">원/㎡·년 · 표준 등급</span></div>
+      <div class="card-b tight">
+        <div style="overflow:auto"><table class="mtable" id="annualTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. 견적서 ==================== -->
+  <section class="pane printable" id="pane-quote">
+    <div class="no-print" style="max-width:900px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="btnPrint2">인쇄 / PDF 저장</button>
+      <button class="btn line" id="btnCsv2">CSV 내려받기</button>
+      <button class="btn line" id="btnJson2">JSON 저장</button>
+      <span class="note" style="align-self:center">브라우저 인쇄 창에서 ‘PDF로 저장’을 선택하면 파일로 보관됩니다.</span>
+    </div>
+    <div class="quote" id="quote"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p><b>참고용 견적입니다.</b> 단가는 2026년 수도권(서울·경기) 인테리어 실무 참고값으로, 지역·구축/신축·확장 여부·층수·자재 브랜드·시점에 따라 달라집니다.
+     계약 전 2~3개 업체의 현장 실측 견적과 비교하고, 자재 브랜드·시공 범위·AS 조건을 계약서에 명시하세요.</p>
+  <p style="margin-top:6px">데이터 버전 <span id="dataVer">1.0</span> · <span id="dataRegion">수도권 기준</span> · 계산은 브라우저에서만 이루어지며 입력값은 외부로 전송되지 않습니다.</p>
+</footer>
+
+<div class="mobar" id="mobar">
+  <div><span>총 견적 (VAT 포함)</span><b id="mobarTotal">—</b></div>
+  <button class="btn primary" id="mobarGo">견적서</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
